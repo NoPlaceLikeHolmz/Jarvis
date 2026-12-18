@@ -2,7 +2,7 @@
 {
 const $=id=>document.getElementById(id);
 const KEY='jarvis.v1';
-let S={tasks:[],mem:[],log:[],voice:'',rate:1,hon:'sir',name:'',mute:false,model:'claude-opus-5-5'};
+let S={tasks:[],mem:[],log:[],voice:'',rate:1.05,hon:'sir',name:'',mute:false,model:'claude-opus-5-5'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,log:S.log.slice(-40)}))}catch(e){}};
 let mode='idle',level=0,heard='',partial='',busy=false,timers=[],tid=1;
@@ -68,7 +68,7 @@ const speakPart=(text,v)=>new Promise(done=>{
     if(v){o.voiceName=v.name;if(v.ext)o.extensionId=v.ext;if(v.lang)o.lang=v.lang}
     CT.speak(text,o,()=>done());
   }else{
-    const u=new SpeechSynthesisUtterance(text);if(v&&v.sv){u.voice=v.sv;u.lang=v.lang}u.rate=+S.rate||1;u.onend=done;u.onerror=done;speechSynthesis.speak(u);
+    const u=new SpeechSynthesisUtterance(text);if(v&&v.sv){u.voice=v.sv;u.lang=v.lang}u.rate=+S.rate||1;u.pitch=0.92;u.onend=done;u.onerror=done;speechSynthesis.speak(u);
   }
 });
 const say=async text=>{
