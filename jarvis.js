@@ -128,8 +128,9 @@ const ask=async text=>{
   const bubble=addMsg('a','…',false);
   try{
     let out='';
+    const sys=SYS(); // same system prompt for every step of this request (thinking blocks are tied to it)
     for(let step=0;step<8;step++){
-      const res=await callClaude({model:S.model||'claude-opus-5-5',max_tokens:16000,system:SYS(),tools:apiTools,messages:msgs,
+      const res=await callClaude({model:S.model||'claude-opus-5-5',max_tokens:16000,system:sys,tools:apiTools,messages:msgs,
         output_config:{effort:'low'},fallbacks:'default'});
       if(res.stop_reason==='refusal'){out=`I'm afraid I can't help with that one, ${honor()}.`;break}
       msgs.push({role:'assistant',content:res.content});
