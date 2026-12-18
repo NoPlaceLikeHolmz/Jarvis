@@ -57,7 +57,10 @@ const CT=null; // standalone app: system and Edge natural voices via speechSynth
 let ctVoices=[];
 const loadVoices=()=>new Promise(r=>{if(!CT)return r([]);CT.getVoices(v=>{ctVoices=(v||[]).map(x=>({name:x.voiceName,lang:x.lang||'',ext:x.extensionId||'',remote:!!x.remote}));r(ctVoices)})});
 const voices=()=>CT&&ctVoices.length?ctVoices:(window.speechSynthesis?speechSynthesis.getVoices().map(x=>({name:x.name,lang:x.lang,ext:'',sv:x})):[]);
-const pickVoice=()=>{const v=voices();return v.find(x=>x.name===S.voice)||v.find(x=>/Ryan.*Natural|Thomas.*Natural/i.test(x.name))||v.find(x=>/Natural/i.test(x.name)&&/en-GB/i.test(x.lang))||v.find(x=>/UK English Male/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang)&&/male|george|ryan|daniel/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null};
+const BRIT=[/Ryan.*Natural/i,/Thomas.*Natural/i,/Natural.*United Kingdom/i,/Google UK English Male/i,/George/i,/en-GB/i];
+const britRank=x=>{const n=x.name+' '+(x.lang||'');const i=BRIT.findIndex(r=>r.test(n));return i<0?99:i};
+const pickVoice=()=>{const v=voices();const mine=v.find(x=>x.name===S.voice);if(mine)return mine;const b=[...v].sort((a,c)=>britRank(a)-britRank(c));return (b[0]&&britRank(b[0])<99)?b[0]:(v.find(x=>/^en/i.test(x.lang))||null)};
+const smoothVoice=v=>!!v&&/Natural|Online/i.test(v.name);
 const ttsOK=!!CT||'speechSynthesis' in window;
 const speakPart=(text,v)=>new Promise(done=>{
   if(CT&&(!v||!v.sv)){
@@ -71,8 +74,9 @@ const speakPart=(text,v)=>new Promise(done=>{
 const say=async text=>{
   if(!ttsOK||S.mute||!text)return;
   stopSpeaking();
-  const parts=String(text).slice(0,2000).match(/[^.!?]+[.!?]*\s*/g)||[text];
-  const v=pickVoice();setMode('speak');
+  const v=pickVoice();
+  // Natural voices read a whole reply in one flowing breath; other voices are fed sentence by sentence so they never cut off.
+  const parts=smoothVoice(v)?[String(text).slice(0,2000)]:(String(text).slice(0,2000).match(/[^.!?]+[.!?]*\s*/g)||[text]);setMode('speak');
   for(const p of parts){if(mode!=='speak')break;await speakPart(p,v)}
   if(mode==='speak')setMode('idle');
 };
@@ -175,9 +179,9 @@ quick.forEach(q=>{const b=document.createElement('button');b.textContent=q;b.onc
 
 /* ---------- settings ---------- */
 const extName=()=>'';
-const fillVoices=()=>{const sel=$('voice');const keep=S.voice;sel.replaceChildren(new Option('Default (British if available)',''));
+const fillVoices=()=>{const sel=$('voice');const keep=S.voice;sel.replaceChildren(new Option('Default: smooth British (Ryan)',''));
   const list=voices().filter(v=>!v.lang||/^en/i.test(v.lang));
-  list.sort((a,b)=>(b.ext?1:0)-(a.ext?1:0));
+  list.sort((a,b)=>britRank(a)-britRank(b));
   list.forEach(v=>sel.appendChild(new Option(v.name+(v.lang?' ('+v.lang+')':'')+extName(v.ext),v.name)));sel.value=keep;
   chip('cVoice','Voice out',ttsOK&&list.length>0)};
 const refreshVoices=()=>loadVoices().then(fillVoices);
