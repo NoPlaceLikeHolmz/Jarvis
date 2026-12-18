@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<link rel="icon" href="icons/icon128.png">
+<meta name="x-desc" content="A voice-first AI assistant with a glowing holographic reactor core that you talk to out loud and that answers in a spoken voice. It keeps a task list, timers and things it should remember about you, and can be typed to as well. Looks like a sci-fi heads-up display in ice blue on deep night blue, like a movie AI butler or smart home assistant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise, a little witty — a butler made of light.
+   IDEA: a heads-up display around a living reactor core that reacts to listening, thinking and speaking.
+   PICTURE: the canvas core, large, centre; concentric rings with tick segments that spin and breathe.
+   COLOUR and TYPE: night blue #04101a ground, ice #8be9ff light, white-hot core, coral #ff6b5b for alerts; Chakra Petch + Inter.
+   LAYOUT: core centre, conversation right, tasks/timers/memory left; stacks core, controls, log, panels on phones. */
+:root{color-scheme:dark;--bg:#04101a;--bg2:#071a28;--ink:#e6f7ff;--dim:#7fa6b8;--ice:#8be9ff;--line:rgba(139,233,255,.22);--alert:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 700px at 50% 40%,#0a2638 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.hud{font-family:"Chakra Petch",Inter,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px max(3vw,16px);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:28px;line-height:1.05;font-weight:600;letter-spacing:.06em;color:var(--ice);text-shadow:0 0 18px rgba(139,233,255,.5)}
+.sub{color:var(--dim);font-size:14px}
+.clock{margin-left:auto;font-size:22px;color:var(--ice);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;color:var(--dim)}
+.chip.on{color:var(--ice);border-color:var(--ice)}.chip.off{color:var(--alert);border-color:rgba(255,107,91,.5)}
+main{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr) minmax(0,380px);gap:18px;padding:18px max(3vw,16px);max-width:1500px;margin:0 auto}
+.panel{background:linear-gradient(180deg,rgba(10,38,56,.75),rgba(7,26,40,.6));border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+h2{margin:0 0 8px;font-size:16px;font-weight:600;color:var(--ice);display:flex;justify-content:space-between;align-items:center}
+h2 small{font:13px Inter,sans-serif;color:var(--dim)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(139,233,255,.08);font-size:15px}
+li:first-child{border-top:0}
+li span{flex:1;overflow-wrap:anywhere}
+li.done span{text-decoration:line-through;color:var(--dim)}
+.empty{color:var(--dim);font-size:14px}
+.x{background:none;border:0;color:var(--dim);cursor:pointer;font-size:18px;width:32px;height:32px;border-radius:8px}
+.x:hover,.x:focus-visible{color:var(--alert);outline:1px solid var(--alert)}
+.tm{font-variant-numeric:tabular-nums;color:var(--ice);white-space:nowrap;font-family:"Chakra Petch",sans-serif}
+.center{display:flex;flex-direction:column;align-items:center;gap:14px}
+.fig{position:relative;width:100%;aspect-ratio:1;max-width:560px;max-height:62vh}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.state{font-size:18px;letter-spacing:.08em;color:var(--ice);min-height:1.5em;text-align:center}
+.caption{min-height:3em;max-width:560px;text-align:center;color:var(--ink);font-size:17px}
+.caption i{color:var(--dim);font-style:normal}
+.mic{width:84px;height:84px;border-radius:50%;border:2px solid var(--ice);background:radial-gradient(circle,#0f3a52,#06202f);color:var(--ice);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 24px rgba(139,233,255,.35)}
+.mic svg{width:34px;height:34px}
+.mic.live{border-color:var(--alert);color:var(--alert);box-shadow:0 0 34px rgba(255,107,91,.6)}
+.mic:disabled{opacity:.4;cursor:not-allowed}
+.mic:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+.hint{color:var(--dim);font-size:14px;text-align:center}
+.log{height:min(56vh,560px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.msg{padding:9px 12px;border-radius:12px;max-width:92%;overflow-wrap:anywhere;font-size:15px;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:rgba(139,233,255,.12);border:1px solid var(--line)}
+.msg.a{align-self:flex-start;background:rgba(4,16,26,.6);border:1px solid rgba(139,233,255,.35)}
+.msg.s{align-self:center;color:var(--dim);font-size:13px;background:none;padding:2px}
+.msg a{color:var(--ice)}
+form{display:flex;gap:8px;margin-top:12px}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:#06202f;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+form input{flex:1}
+.btn{font:600 15px "Chakra Petch",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ice);background:rgba(139,233,255,.12);color:var(--ice);cursor:pointer}
+.btn:hover{background:rgba(139,233,255,.22)}
+.btn.ghost{border-color:var(--line);color:var(--dim);background:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.row label{font-size:14px;color:var(--dim);width:100%}
+.quick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}
+.quick button{font-size:14px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--dim);cursor:pointer}
+.quick button:hover{color:var(--ice);border-color:var(--ice)}
+#boot{position:fixed;inset:0;background:rgba(2,8,14,.92);display:grid;place-items:center;z-index:5;text-align:center;padding:24px}
+#boot h2{font-size:40px;justify-content:center;margin-bottom:6px;letter-spacing:.1em}
+#boot p{color:var(--dim);max-width:440px;margin:0 auto 22px}
+#boot .btn{font-size:18px;padding:0 28px;min-height:54px}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.center{grid-column:1/-1}}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}.log{height:46vh}.clock{margin-left:0}h1{font-size:24px}}
+@media(max-width:700px){.center{order:0}main>section.panel{order:1}aside{order:2}}
+@media(max-width:520px){.log{height:40vh}.fig{max-width:320px;max-height:42vh}header{padding:10px 14px}main{padding:12px;gap:12px}.clock{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="boot"><div><h2>J.A.R.V.I.S.</h2><p>Voice assistant standing by. Initialise to bring systems online, then tap the core button or press the space bar to talk.</p><button class="btn" id="bootBtn">Initialise systems</button></div></div>
+<header>
+  <div><h1>J.A.R.V.I.S.</h1><div class="sub">Just a rather very intelligent system</div></div>
+  <div class="chips"><span class="chip" id="cBrain">Brain: linking</span><span class="chip" id="cEar">Voice in: linking</span><span class="chip" id="cVoice">Voice out: linking</span></div>
+  <div class="clock hud" id="clock">--:--</div>
+</header>
+<main>
+  <section class="center">
+    <div class="fig" id="fig"><canvas id="cv"></canvas></div>
+    <div class="state hud" id="state">STANDING BY</div>
+    <button class="mic" id="mic" aria-label="Talk to Jarvis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <div class="caption" id="caption"><i>Tap the button or press space, then speak.</i></div>
+    <div class="quick" id="quick"></div>
+  </section>
+  <aside>
+    <div class="panel"><h2>Tasks <small id="tCount"></small></h2><ul id="tasks"></ul></div>
+    <div class="panel"><h2>Timers</h2><ul id="timers"></ul></div>
+    <div class="panel"><h2>Memory <small>things I know about you</small></h2><ul id="mem"></ul></div>
+    <div class="panel"><h2>Settings</h2>
+      <div class="row"><label for="key">Anthropic API key <span id="keyState"></span></label><input id="key" type="password" placeholder="sk-ant-…" autocomplete="off" style="flex:1"><button class="btn" id="saveKey">Save</button></div>
+      <div class="row"><label for="model">Brain model</label><select id="model" style="flex:1"><option value="claude-opus-5-5">Claude Opus 5.5 (smartest)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (balanced)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option></select></div>
+      <div class="row"><label for="voice">Voice</label><select id="voice" style="flex:1"><option value="">Default</option></select>
+      <select id="hon" aria-label="How Jarvis addresses you"><option>sir</option><option>ma'am</option><option>boss</option><option value="name">my name</option></select></div>
+      <div class="row"><label for="rate">Speaking pace <span id="rateV"></span></label><input id="rate" type="range" min="0.7" max="1.5" step="0.05" style="flex:1;padding:0"></div>
+      <div class="row"><button class="btn ghost" id="mute">Mute voice</button><button class="btn ghost" id="wipe">Clear chat</button></div>
+      <div class="row"><button class="btn ghost" id="micFix">Fix microphone</button></div>
+    </div>
+  </aside>
+  <section class="panel">
+    <h2>Conversation</h2>
+    <div class="log" id="log" aria-live="polite"></div>
+    <form id="f"><input id="q" placeholder="Type to Jarvis…" autocomplete="off" aria-label="Message"><button class="btn">Send</button></form>
+  </section>
+</main>
+<script src="jarvis.js"></script>
+</body>
+</html>
